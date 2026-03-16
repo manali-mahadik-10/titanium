@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanium - Face Registration</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="logo-section">
+            <div class="shield-icon">🛡️</div>
+            <h1 class="brand-name">TITANIUM</h1>
+            <p class="brand-sub">FACE REGISTRATION</p>
+        </div>
+
+        <div class="auth-card">
+            <h2>STEP 2 OF 3 — REGISTER YOUR FACE</h2>
+            <p class="info-text">
+                Position your face clearly in the camera frame.<br>
+                Ensure good lighting. Look directly at the camera.
+            </p>
+
+            <div class="camera-container">
+                <video id="webcam" autoplay playsinline></video>
+                <div id="camera-border" class="camera-border neutral"></div>
+            </div>
+
+            <div id="face-status" class="status-msg hidden"></div>
+
+            <button class="btn-primary" id="capture-btn" onclick="captureFace()">
+                📸 CAPTURE & REGISTER FACE
+            </button>
+
+            <div id="success-actions" class="hidden" style="margin-top:16px;">
+                <button class="btn-primary" onclick="window.location.href='/register/step3'">
+                    NEXT — SECURITY QUESTIONS →
+                </button>
+            </div>
+        </div>
+
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Processing face...</p>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        let faceRegistered = false;
+
+        window.onload = async function () {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 640, height: 480, facingMode: 'user' }
+                });
+                document.getElementById('webcam').srcObject = stream;
+                document.getElementById('camera-border').className = 'camera-border active';
+            } catch (err) {
+                document.getElementById('face-status').textContent = 'Camera access denied. Please allow camera.';
+                document.getElementById('face-status').className = 'status-msg error';
+                document.getElementById('face-status').classList.remove('hidden');
+            }
+        };
+
+        async function captureFace() {
+            if (!stream) { return; }
+
+            const video = document.getElementById('webcam');
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 480;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const imageData = canvas.toDataURL('image/jpeg', 0.9);
+
+            document.getElementById('camera-border').className = 'camera-border processing';
+            document.getElementById('capture-btn').disabled = true;
+            document.getElementById('loading').classList.remove('hidden');
+
+            const res = await fetch('/register/step2', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'register_face', image: imageData })
+            });
+            const result = await res.json();
+
+            document.getElementById('loading').classList.add('hidden');
+
+            const faceStatus = document.getElementById('face-status');
+            faceStatus.classList.remove('hidden');
+
+            if (result.success) {
+                document.getElementById('camera-border').className = 'camera-border success';
+                faceStatus.textContent = '✅ ' + result.message;
+                faceStatus.className = 'status-msg success';
+                faceRegistered = true;
+                stream.getTracks().forEach(t => t.stop());
+                document.getElementById('capture-btn').classList.add('hidden');
+                document.getElementById('success-actions').classList.remove('hidden');
+            } else {
+                document.getElementById('camera-border').className = 'camera-border failure';
+                faceStatus.textContent = '❌ ' + result.message;
+                faceStatus.className = 'status-msg error';
+                document.getElementById('capture-btn').disabled = false;
+                document.getElementById('capture-btn').textContent = '📸 TRY AGAIN';
+            }
+        }
+    </script>
+</body>
+</html>

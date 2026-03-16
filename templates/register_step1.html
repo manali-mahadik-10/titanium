@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanium - Register</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .otp-box {
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid var(--accent-blue);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 10px;
+            display: none;
+        }
+        .otp-box.phone-box {
+            background: rgba(0, 255, 136, 0.05);
+            border-color: var(--accent-green);
+        }
+        .otp-box h4 {
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+        .otp-input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .otp-input-row input {
+            flex: 1;
+            letter-spacing: 6px;
+            font-size: 20px;
+            text-align: center;
+            font-family: 'Orbitron', monospace;
+        }
+        .demo-otp-display {
+            background: rgba(255, 170, 0, 0.1);
+            border: 1px dashed var(--accent-yellow);
+            border-radius: 6px;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--accent-yellow);
+            text-align: center;
+            display: none;
+        }
+        .verified-strip {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid var(--accent-green);
+            border-radius: 6px;
+            padding: 10px;
+            color: var(--accent-green);
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px;
+            display: none;
+        }
+        .step-divider {
+            border: none;
+            border-top: 1px solid var(--border-color);
+            margin: 20px 0;
+        }
+        .section-title {
+            font-size: 11px;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container" style="max-width:520px;">
+        <div class="logo-section">
+            <div class="shield-icon">🛡️</div>
+            <h1 class="brand-name">TITANIUM</h1>
+            <p class="brand-sub">CREATE YOUR SECURE ACCOUNT — STEP 1 OF 3</p>
+        </div>
+
+        <div class="auth-card">
+            <h2>ACCOUNT DETAILS</h2>
+
+            <!-- Basic Info -->
+            <p class="section-title">Basic Information</p>
+
+            <div class="input-group">
+                <label>Bank Account Number</label>
+                <input type="text" id="bank_account" placeholder="Enter your bank account number">
+            </div>
+
+            <div class="input-group">
+                <label>Create User ID</label>
+                <input type="text" id="username" placeholder="Choose a unique User ID">
+            </div>
+
+            <div class="input-group">
+                <label>Create Password</label>
+                <input type="password" id="password" placeholder="Create a strong password">
+            </div>
+
+            <hr class="step-divider">
+
+            <!-- EMAIL SECTION -->
+            <p class="section-title">📧 Email Verification</p>
+
+            <div class="input-group">
+                <label>Email Address</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="email" id="email" placeholder="Enter your email address" style="flex:1;">
+                    <button class="btn-secondary" id="send-email-btn" onclick="sendEmailOTP()">
+                        Send OTP
+                    </button>
+                </div>
+            </div>
+
+            <!-- Email OTP Entry Box -->
+            <div class="otp-box" id="email-otp-box">
+                <h4 style="color:var(--accent-blue);">📬 ENTER EMAIL OTP</h4>
+                <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+                    A 6-digit code has been sent to your email address. Check your inbox.
+                </p>
+                <div class="otp-input-row">
+                    <input type="text" id="email_otp" placeholder="000000" maxlength="6">
+                    <button class="btn-secondary" onclick="verifyEmailOTP()">VERIFY</button>
+                </div>
+                <div class="otp-timer" style="margin-top:10px;">
+                    Expires in: <span id="email-countdown" style="color:var(--accent-yellow); font-family:'Orbitron',monospace;">05:00</span>
+                </div>
+            </div>
+
+            <!-- Email Verified Strip -->
+            <div class="verified-strip" id="email-verified-strip">
+                ✅ Email Verified Successfully
+            </div>
+
+            <hr class="step-divider">
+
+            <!-- PHONE SECTION -->
+            <p class="section-title">📱 Phone Verification</p>
+
+            <div class="input-group">
+                <label>Phone Number</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="phone" placeholder="Enter your phone number" style="flex:1;">
+                    <button class="btn-secondary" id="send-phone-btn" onclick="sendPhoneOTP()">
+                        Send OTP
+                    </button>
+                </div>
+            </div>
+
+            <!-- Phone OTP Entry Box -->
+            <div class="otp-box phone-box" id="phone-otp-box">
+                <h4 style="color:var(--accent-green);">📱 ENTER PHONE OTP</h4>
+                <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+                    A 6-digit code has been sent to your phone number.
+                </p>
+
+                <!-- Demo OTP display (for project demo — remove in production) -->
+                <div class="demo-otp-display" id="demo-otp-display">
+                    🔔 DEMO MODE — Your Phone OTP: <strong id="demo-otp-value" style="font-size:20px; letter-spacing:4px;"></strong>
+                </div>
+
+                <div class="otp-input-row" style="margin-top:12px;">
+                    <input type="text" id="phone_otp" placeholder="000000" maxlength="6">
+                    <button class="btn-secondary" onclick="verifyPhoneOTP()">VERIFY</button>
+                </div>
+                <div class="otp-timer" style="margin-top:10px;">
+                    Expires in: <span id="phone-countdown" style="color:var(--accent-yellow); font-family:'Orbitron',monospace;">05:00</span>
+                </div>
+            </div>
+
+            <!-- Phone Verified Strip -->
+            <div class="verified-strip" id="phone-verified-strip">
+                ✅ Phone Number Verified Successfully
+            </div>
+
+            <hr class="step-divider">
+
+            <!-- Submit Button -->
+            <button class="btn-primary" onclick="submitStep1()">
+                NEXT — FACE REGISTRATION →
+            </button>
+
+            <p class="link-text">Already have an account? <a href="/login">LOGIN</a></p>
+        </div>
+
+        <div id="status-msg" class="status-msg hidden"></div>
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Processing...</p>
+        </div>
+    </div>
+
+    <script>
+        let emailVerified = false;
+        let phoneVerified = false;
+        let emailCountdownInterval = null;
+        let phoneCountdownInterval = null;
+
+        function startCountdown(elementId, seconds) {
+            const el = document.getElementById(elementId);
+            let remaining = seconds;
+            const interval = setInterval(() => {
+                const m = Math.floor(remaining / 60);
+                const s = remaining % 60;
+                el.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+                if (remaining <= 60) el.style.color = '#ff4444';
+                if (remaining <= 0) {
+                    clearInterval(interval);
+                    el.textContent = 'EXPIRED';
+                }
+                remaining--;
+            }, 1000);
+            return interval;
+        }
+
+        async function sendEmailOTP() {
+            const email = document.getElementById('email').value.trim();
+            if (!email) { showStatus('Please enter your email address first', 'error'); return; }
+            if (!email.includes('@')) { showStatus('Please enter a valid email address', 'error'); return; }
+
+            document.getElementById('send-email-btn').disabled = true;
+            document.getElementById('send-email-btn').textContent = 'Sending...';
+            showLoading(true);
+
+            try {
+                const res = await fetch('/register/step1', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'send_email_otp', email })
+                });
+                const result = await res.json();
+                showLoading(false);
+
+                if (result.success) {
+                    document.getElementById('email-otp-box').style.display = 'block';
+                    document.getElementById('send-email-btn').textContent = 'Resend';
+                    document.getElementById('send-email-btn').disabled = false;
+                    if (emailCountdownInterval) clearInterval(emailCountdownInterval);
+                    emailCountdownInterval = startCountdown('email-countdown', 300);
+                    showStatus('✅ OTP sent to ' + email + ' — check your inbox!', 'success');
+                } else {
+                    document.getElementById('send-email-btn').disabled = false;
+                    document.getElementById('send-email-btn').textContent = 'Send OTP';
+                    showStatus(result.message, 'error');
+                }
+            } catch(e) {
+                showLoading(false);
+                document.getElementById('send-email-btn').disabled = false;
+                document.getElementById('send-email-btn').textContent = 'Send OTP';
+                showStatus('Connection error. Try again.', 'error');
+            }
+        }
+
+        async function verifyEmailOTP() {
+            const email = document.getElementById('email').value.trim();
+            const otp = document.getElementById('email_otp').value.trim();
+
+            if (!otp || otp.length !== 6) {
+                showStatus('Please enter the 6-digit email OTP', 'error'); return;
+            }
+
+            showLoading(true);
+            try {
+                const res = await fetch('/register/step1', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'verify_email_otp', email, otp })
+                });
+                const result = await res.json();
+                showLoading(false);
+
+                if (result.success) {
+                    emailVerified = true;
+                    document.getElementById('email-otp-box').style.display = 'none';
+                    document.getElementById('email-verified-strip').style.display = 'block';
+                    document.getElementById('send-email-btn').disabled = true;
+                    document.getElementById('send-email-btn').textContent = '✅ Verified';
+                    if (emailCountdownInterval) clearInterval(emailCountdownInterval);
+                    showStatus('Email verified!', 'success');
+                } else {
+                    showStatus('❌ ' + result.message, 'error');
+                }
+            } catch(e) {
+                showLoading(false);
+                showStatus('Connection error. Try again.', 'error');
+            }
+        }
+
+        async function sendPhoneOTP() {
+            const phone = document.getElementById('phone').value.trim();
+            if (!phone) { showStatus('Please enter your phone number first', 'error'); return; }
+
+            document.getElementById('send-phone-btn').disabled = true;
+            document.getElementById('send-phone-btn').textContent = 'Sending...';
+            showLoading(true);
+
+            try {
+                const res = await fetch('/register/step1', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'send_phone_otp', phone })
+                });
+                const result = await res.json();
+                showLoading(false);
+
+                if (result.success) {
+                    document.getElementById('phone-otp-box').style.display = 'block';
+                    document.getElementById('send-phone-btn').textContent = 'Resend';
+                    document.getElementById('send-phone-btn').disabled = false;
+
+                    // Show demo OTP on screen
+                    if (result.demo_otp) {
+                        document.getElementById('demo-otp-display').style.display = 'block';
+                        document.getElementById('demo-otp-value').textContent = result.demo_otp;
+                    }
+
+                    if (phoneCountdownInterval) clearInterval(phoneCountdownInterval);
+                    phoneCountdownInterval = startCountdown('phone-countdown', 300);
+                    showStatus('📱 Phone OTP generated!', 'success');
+                } else {
+                    document.getElementById('send-phone-btn').disabled = false;
+                    document.getElementById('send-phone-btn').textContent = 'Send OTP';
+                    showStatus(result.message, 'error');
+                }
+            } catch(e) {
+                showLoading(false);
+                document.getElementById('send-phone-btn').disabled = false;
+                document.getElementById('send-phone-btn').textContent = 'Send OTP';
+                showStatus('Connection error. Try again.', 'error');
+            }
+        }
+
+        async function verifyPhoneOTP() {
+            const phone = document.getElementById('phone').value.trim();
+            const otp = document.getElementById('phone_otp').value.trim();
+
+            if (!otp || otp.length !== 6) {
+                showStatus('Please enter the 6-digit phone OTP', 'error'); return;
+            }
+
+            showLoading(true);
+            try {
+                const res = await fetch('/register/step1', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'verify_phone_otp', phone, otp })
+                });
+                const result = await res.json();
+                showLoading(false);
+
+                if (result.success) {
+                    phoneVerified = true;
+                    document.getElementById('phone-otp-box').style.display = 'none';
+                    document.getElementById('phone-verified-strip').style.display = 'block';
+                    document.getElementById('send-phone-btn').disabled = true;
+                    document.getElementById('send-phone-btn').textContent = '✅ Verified';
+                    if (phoneCountdownInterval) clearInterval(phoneCountdownInterval);
+                    showStatus('Phone verified!', 'success');
+                } else {
+                    showStatus('❌ ' + result.message, 'error');
+                }
+            } catch(e) {
+                showLoading(false);
+                showStatus('Connection error. Try again.', 'error');
+            }
+        }
+
+        async function submitStep1() {
+            const bank_account = document.getElementById('bank_account').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+
+            if (!bank_account || !username || !password || !email || !phone) {
+                showStatus('Please fill in all fields', 'error'); return;
+            }
+            if (!emailVerified) {
+                showStatus('⚠️ Please verify your email first', 'error'); return;
+            }
+            if (!phoneVerified) {
+                showStatus('⚠️ Please verify your phone number first', 'error'); return;
+            }
+
+            showLoading(true);
+            try {
+                const res = await fetch('/register/step1', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'submit_step1',
+                        bank_account, username, password, email, phone
+                    })
+                });
+                const result = await res.json();
+                showLoading(false);
+
+                if (result.success) {
+                    showStatus('✅ Step 1 complete! Proceeding to face registration...', 'success');
+                    setTimeout(() => { window.location.href = result.redirect; }, 1500);
+                } else {
+                    showStatus(result.message, 'error');
+                }
+            } catch(e) {
+                showLoading(false);
+                showStatus('Connection error. Try again.', 'error');
+            }
+        }
+
+        function showStatus(message, type) {
+            const el = document.getElementById('status-msg');
+            el.textContent = message;
+            el.className = 'status-msg ' + type;
+            el.classList.remove('hidden');
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('hidden', !show);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Titanium — Secure Login</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+    width:100%; height:100%;
+    overflow:hidden;
+    font-family:'Rajdhani', sans-serif;
+}
+
+/* ── FULL PAGE BACKGROUND IMAGE ───────────────────────────────────────────── */
+body {
+    min-height:100vh;
+    background-color: #071a0f;
+    background-image: url('/static/images/login-background.png');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    position:relative;
+}
+
+/* ── DARK OVERLAY — only on left side, keeps right photo visible ─────────── */
+body::after {
+    content:'';
+    position:fixed;
+    top:0; left:0;
+    width:46%;
+    height:100%;
+    background: linear-gradient(
+        105deg,
+        rgba(4,14,8,0.78) 0%,
+        rgba(4,14,8,0.60) 60%,
+        transparent 100%
+    );
+    pointer-events:none;
+    z-index:0;
+}
+
+/* ── GREEN GOLD SWOOSH (bottom-left) ─────────────────────────────────────── */
+.swoosh {
+    position:fixed;
+    bottom:-60px; left:-80px;
+    width:680px; height:280px;
+    background: linear-gradient(
+        130deg,
+        rgba(10,110,60,0.80) 0%,
+        rgba(20,160,80,0.50) 35%,
+        rgba(227,179,75,0.35) 65%,
+        transparent 85%
+    );
+    border-radius: 0 55% 35% 0 / 0 70% 45% 0;
+    transform: rotate(-6deg);
+    pointer-events:none;
+    z-index:1;
+}
+
+/* ── PAGE COLUMN (left aligned) ──────────────────────────────────────────── */
+.page {
+    position:relative;
+    z-index:2;
+    width:100vw;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding: 0 0 0 68px;
+    gap:0;
+}
+
+/* ── BRAND ────────────────────────────────────────────────────────────────── */
+.brand {
+    display:flex;
+    align-items:center;
+    gap:16px;
+    margin-bottom:22px;
+}
+
+/* Shield SVG logo */
+.shield-wrap {
+    width:60px; height:60px;
+    flex-shrink:0;
+    position:relative;
+}
+
+.shield-wrap svg {
+    width:60px; height:60px;
+    filter: drop-shadow(0 0 12px rgba(227,179,75,0.7))
+            drop-shadow(0 0 24px rgba(20,160,80,0.4));
+}
+
+.brand-text .brand-name {
+    font-family:'Orbitron', monospace;
+    font-size:30px;
+    font-weight:900;
+    color:#ffffff;
+    letter-spacing:6px;
+    line-height:1;
+    text-shadow: 0 0 40px rgba(255,255,255,0.15);
+}
+
+.brand-text .brand-sub {
+    font-family:'Rajdhani', sans-serif;
+    font-size:11px;
+    letter-spacing:3px;
+    color:rgba(255,255,255,0.50);
+    margin-top:4px;
+    text-transform:uppercase;
+}
+
+/* ── LOGIN CARD ───────────────────────────────────────────────────────────── */
+.card {
+    width:370px;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(20px);
+    border-radius:18px;
+    padding:28px 30px 22px;
+    box-shadow:
+        0 32px 80px rgba(0,0,0,0.50),
+        0 8px 24px rgba(0,0,0,0.28);
+    position:relative;
+    border:1px solid rgba(255,255,255,0.85);
+}
+
+/* Gold → green top bar */
+.card::before {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0; height:4px;
+    background: linear-gradient(90deg, #e3b34b 0%, #c49a20 30%, #0f8f6b 65%, #0a6e42 100%);
+    border-radius:18px 18px 0 0;
+}
+
+/* ── SEPARATOR LINE (below card header) ─────────────────────────────────── */
+.card-divider {
+    height:1.5px;
+    background: linear-gradient(90deg, #e3b34b, #0f8f6b);
+    margin: 0 -30px 18px;
+    opacity:0.35;
+}
+
+/* ── FIELD GROUP ──────────────────────────────────────────────────────────── */
+.fg { margin-bottom:14px; }
+
+.fl {
+    display:flex; align-items:center; gap:8px;
+    font-size:13.5px; font-weight:700; color:#162018;
+    margin-bottom:6px;
+}
+
+.fl svg { width:16px; height:16px; flex-shrink:0; }
+
+/* ── INPUT WRAP ───────────────────────────────────────────────────────────── */
+.fi { position:relative; }
+
+.fi input {
+    width:100%; height:44px;
+    padding:0 42px 0 14px;
+    background:#f0f6f2;
+    border:1.5px solid #dce8e2;
+    border-radius:9px;
+    font-family:'Rajdhani', sans-serif;
+    font-size:14.5px; color:#162018;
+    outline:none;
+    transition: border-color .22s, box-shadow .22s, background .22s;
+}
+
+.fi input::placeholder { color:#9ab8a8; font-weight:400; }
+
+.fi input:focus {
+    border-color:#0f8f6b;
+    background:#fff;
+    box-shadow:0 0 0 3px rgba(15,143,107,0.13);
+}
+
+.fi .fic {
+    position:absolute; right:12px; top:50%;
+    transform:translateY(-50%);
+    cursor:pointer; user-select:none;
+    color:#9ab8a8; transition:color .2s;
+    display:flex; align-items:center;
+}
+
+.fi .fic:hover { color:#0f8f6b; }
+.fi .fic svg { width:17px; height:17px; }
+
+/* ── OTP HEADER ROW ───────────────────────────────────────────────────────── */
+.otp-hdr {
+    display:flex; align-items:center;
+    justify-content:space-between;
+    margin-bottom:6px;
+}
+.otp-hdr .fl { margin-bottom:0; }
+
+.btn-send-otp {
+    background:#0a6e42; color:#fff;
+    border:none; border-radius:7px;
+    padding:6px 14px;
+    font-family:'Rajdhani', sans-serif;
+    font-size:12px; font-weight:700;
+    letter-spacing:0.5px;
+    cursor:pointer;
+    transition: background .2s, transform .15s, box-shadow .2s;
+    white-space:nowrap;
+}
+.btn-send-otp:hover {
+    background:#0f8f6b;
+    transform:translateY(-1px);
+    box-shadow:0 4px 12px rgba(10,110,66,0.4);
+}
+.btn-send-otp:active { transform:translateY(0); }
+.btn-send-otp:disabled { background:#88b8a0; cursor:not-allowed; transform:none; }
+
+/* ── SECURE LOGIN BUTTON ──────────────────────────────────────────────────── */
+.btn-login {
+    width:100%; height:50px;
+    margin-top:18px;
+    background: linear-gradient(100deg, #0a6640 0%, #0d8060 40%, #0f8f6b 70%, #12a87c 100%);
+    border:none; border-radius:11px;
+    color:#fff;
+    font-family:'Rajdhani', sans-serif;
+    font-size:16px; font-weight:700;
+    letter-spacing:2.5px; text-transform:uppercase;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    box-shadow: 0 6px 22px rgba(10,110,66,0.55);
+    transition: all .25s;
+    position:relative; overflow:hidden;
+}
+
+.btn-login::after {
+    content:'';
+    position:absolute; inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);
+    transform:translateX(-100%);
+    transition:transform .5s ease;
+}
+
+.btn-login:hover {
+    transform:translateY(-2px);
+    box-shadow:0 10px 30px rgba(10,110,66,0.65);
+}
+.btn-login:hover::after { transform:translateX(100%); }
+.btn-login:active { transform:translateY(0); }
+
+.btn-login svg { width:18px; height:18px; }
+
+/* ── REMEMBER / FORGOT ROW ────────────────────────────────────────────────── */
+.bot-row {
+    display:flex; align-items:center;
+    justify-content:space-between;
+    margin-top:14px; padding:0 1px;
+}
+
+.rem {
+    display:flex; align-items:center; gap:7px; cursor:pointer;
+}
+.rem input[type=checkbox] {
+    width:14px; height:14px;
+    accent-color:#0f8f6b; cursor:pointer;
+}
+.rem span { font-size:12.5px; color:#4a6a5a; font-weight:500; }
+
+.fgt {
+    font-size:12.5px; color:#4a6a5a;
+    font-weight:600; text-decoration:none;
+    transition:color .2s;
+}
+.fgt:hover { color:#0f8f6b; }
+
+/* ── TRUST BADGES ─────────────────────────────────────────────────────────── */
+.trust {
+    display:flex; align-items:center; justify-content:center;
+    margin-top:16px; padding-top:14px;
+    border-top:1px solid #e4ede8;
+}
+
+.ti {
+    flex:1; display:flex; align-items:center;
+    gap:7px; justify-content:center; padding:0 5px;
+}
+.ti + .ti { border-left:1px solid #e4ede8; }
+.ti svg { width:20px; height:20px; flex-shrink:0; }
+.ti-t strong { display:block; font-size:11.5px; font-weight:700; color:#162018; }
+.ti-t span   { display:block; font-size:10px; color:#7a9a8a; }
+
+/* ── SIGN UP LINK ─────────────────────────────────────────────────────────── */
+.signup {
+    margin-top:16px;
+    font-size:13px;
+    color:rgba(255,255,255,0.50);
+}
+.signup a {
+    color:#6de0aa; font-weight:700;
+    text-decoration:none; letter-spacing:0.3px;
+    transition:color .2s;
+}
+.signup a:hover { color:#fff; }
+
+/* ── OTP VERIFY PANEL ─────────────────────────────────────────────────────── */
+.otp-panel {
+    width:370px;
+    background:rgba(255,255,255,0.96);
+    backdrop-filter:blur(20px);
+    border-radius:18px;
+    padding:22px 30px 20px;
+    box-shadow:0 24px 64px rgba(0,0,0,0.42), 0 4px 16px rgba(0,0,0,0.22);
+    margin-top:12px;
+    position:relative;
+    border-top:4px solid #e3b34b;
+    display:none;
+}
+
+.otp-ttl {
+    font-family:'Orbitron', monospace;
+    font-size:11px; font-weight:700;
+    color:#0a6e42; letter-spacing:1.5px;
+    margin-bottom:4px;
+}
+.otp-info {
+    font-size:12.5px; color:#7a9a8a;
+    margin-bottom:14px; line-height:1.5;
+}
+.otp-timer {
+    display:flex; align-items:center; gap:6px;
+    font-size:12.5px; color:#4a6a5a;
+    font-weight:500; margin-top:8px;
+}
+.tv {
+    font-family:'Orbitron', monospace;
+    font-size:12px; font-weight:700; color:#0a6e42;
+}
+.tv.w { color:#d97706; }
+.tv.x { color:#b83232; }
+
+.btn-verify {
+    width:100%; height:44px; margin-top:14px;
+    background:linear-gradient(100deg,#0a6e42,#0f8f6b);
+    border:none; border-radius:10px; color:#fff;
+    font-family:'Rajdhani',sans-serif;
+    font-size:14px; font-weight:700; letter-spacing:1.5px;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    box-shadow:0 5px 18px rgba(10,110,66,0.45);
+    transition:all .22s;
+}
+.btn-verify:hover { transform:translateY(-1px); box-shadow:0 8px 22px rgba(10,110,66,0.55); }
+
+/* ── STATUS ───────────────────────────────────────────────────────────────── */
+.stmsg {
+    width:370px; margin-top:10px;
+    padding:10px 14px; border-radius:8px;
+    font-size:13px; font-weight:600;
+    text-align:center; display:none;
+}
+.stmsg.err {
+    background:rgba(185,40,40,0.10);
+    border:1px solid rgba(185,40,40,0.30);
+    color:#b32828; display:block;
+}
+.stmsg.ok {
+    background:rgba(10,110,66,0.10);
+    border:1px solid rgba(10,110,66,0.30);
+    color:#0a6e42; display:block;
+}
+
+/* ── LOADING ──────────────────────────────────────────────────────────────── */
+.ldwrap {
+    display:none; align-items:center;
+    gap:10px; margin-top:10px;
+}
+.ldwrap.on { display:flex; }
+.sp {
+    width:22px; height:22px;
+    border:2.5px solid rgba(255,255,255,0.18);
+    border-top-color:#1db87a;
+    border-radius:50%;
+    animation:spin .75s linear infinite;
+    flex-shrink:0;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.ldwrap p { font-size:12.5px; color:rgba(255,255,255,0.55); }
+
+/* ── DECORATIVE DOTS ──────────────────────────────────────────────────────── */
+.dots {
+    position:fixed; bottom:28px; left:70px;
+    display:flex; gap:18px; z-index:2;
+}
+.dot {
+    width:9px; height:9px; border-radius:50%;
+    animation:pdot 2.4s ease-in-out infinite;
+}
+.dot:nth-child(1) { background:#e3b34b; box-shadow:0 0 10px #e3b34b; }
+.dot:nth-child(2) { background:#1db87a; box-shadow:0 0 10px #1db87a; animation-delay:.45s; }
+.dot:nth-child(3) { background:#e3b34b; box-shadow:0 0 10px #e3b34b; animation-delay:.9s; }
+
+@keyframes pdot {
+    0%,100% { opacity:.3; transform:scale(1); }
+    50%      { opacity:1;  transform:scale(1.45); }
+}
+</style>
+</head>
+<body>
+
+<div class="swoosh"></div>
+
+<div class="page">
+
+    <!-- ── BRAND ── -->
+    <div class="brand">
+
+        <!-- Shield SVG logo (gold + green, matches reference) -->
+        <div class="shield-wrap">
+            <svg viewBox="0 0 60 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Orbit ring -->
+                <ellipse cx="30" cy="34" rx="28" ry="10" stroke="#e3b34b" stroke-width="1.5"
+                         fill="none" opacity="0.7"
+                         transform="rotate(-20 30 34)"/>
+                <!-- Shield body -->
+                <path d="M30 4 L54 14 L54 36 C54 50 30 64 30 64 C30 64 6 50 6 36 L6 14 Z"
+                      fill="url(#sg)" stroke="#e3b34b" stroke-width="2"/>
+                <!-- Lock icon inside shield -->
+                <rect x="22" y="30" width="16" height="12" rx="2"
+                      fill="white" opacity="0.95"/>
+                <path d="M25 30 L25 26 C25 22.7 35 22.7 35 26 L35 30"
+                      stroke="white" stroke-width="2.5" fill="none"
+                      stroke-linecap="round"/>
+                <circle cx="30" cy="36" r="2" fill="#0a6e42"/>
+                <defs>
+                    <linearGradient id="sg" x1="30" y1="4" x2="30" y2="64"
+                                    gradientUnits="userSpaceOnUse">
+                        <stop offset="0%"   stop-color="#1a9a55"/>
+                        <stop offset="50%"  stop-color="#0d6b3a"/>
+                        <stop offset="100%" stop-color="#084d28"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+
+        <div class="brand-text">
+            <div class="brand-name">TITANIUM</div>
+            <div class="brand-sub">Secure Transaction System</div>
+        </div>
+    </div>
+
+    <!-- ── LOGIN CARD ── -->
+    <div class="card" id="step-creds">
+
+        <!-- User ID -->
+        <div class="fg">
+            <div class="fl">
+                <!-- person icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="#3d5a4a" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+                User ID
+            </div>
+            <div class="fi">
+                <input type="text" id="username"
+                       placeholder="Enter User ID"
+                       autocomplete="username">
+                <span class="fic">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                </span>
+            </div>
+        </div>
+
+        <!-- Password -->
+        <div class="fg">
+            <div class="fl">
+                <!-- lock icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="#3d5a4a" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                Password
+            </div>
+            <div class="fi">
+                <input type="password" id="password"
+                       placeholder="Enter Password"
+                       autocomplete="current-password">
+                <span class="fic" id="tpwd" onclick="tglPwd()">
+                    <!-- eye icon -->
+                    <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </span>
+            </div>
+        </div>
+
+        <!-- OTP Verification -->
+        <div class="fg">
+            <div class="otp-hdr">
+                <div class="fl">
+                    <!-- phone icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#3d5a4a" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                        <line x1="12" y1="18" x2="12.01" y2="18"/>
+                    </svg>
+                    OTP Verification
+                </div>
+                <button class="btn-send-otp" id="btn-otp" onclick="sendOTPs()">
+                    Send OTP
+                </button>
+            </div>
+            <div class="fi">
+                <input type="text" id="otp_f"
+                       placeholder="Enter 6-Digit OTP"
+                       maxlength="6" inputmode="numeric">
+                <span class="fic">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                        <line x1="12" y1="18" x2="12.01" y2="18"/>
+                    </svg>
+                </span>
+            </div>
+        </div>
+
+        <!-- Secure Login Button -->
+        <button class="btn-login" onclick="doLogin()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            SECURE LOGIN
+        </button>
+
+        <!-- Remember / Forgot -->
+        <div class="bot-row">
+            <label class="rem">
+                <input type="checkbox" id="remme">
+                <span>Remember Me</span>
+            </label>
+            <a href="/forgot-password" class="fgt">Forgot Password?</a>
+        </div>
+
+        <!-- Trust Badges -->
+        <div class="trust">
+            <div class="ti">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L3 7v5c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V7L12 2z"
+                          fill="#e3b34b" stroke="#c49a20" stroke-width="1.2"/>
+                    <path d="M9 12l2 2 4-4" stroke="white" stroke-width="2"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="ti-t"><strong>100%</strong><span>Secure</span></div>
+            </div>
+            <div class="ti">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="3" y="11" width="18" height="11" rx="2" fill="#e3b34b"
+                          stroke="#c49a20" stroke-width="1.2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="#c49a20"
+                          stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                </svg>
+                <div class="ti-t"><strong>Encrypted</strong><span>&nbsp;</span></div>
+            </div>
+            <div class="ti">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="9" fill="#4a9fd4"
+                            stroke="#2e7ab8" stroke-width="1.2"/>
+                    <path d="M12 7v5l3 3" stroke="white" stroke-width="2"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M7.5 16.5 Q6 18 7 19" stroke="white" stroke-width="1.5"
+                          stroke-linecap="round"/>
+                </svg>
+                <div class="ti-t"><strong>24/7</strong><span>Support</span></div>
+            </div>
+        </div>
+
+    </div><!-- /card -->
+
+    <!-- ── OTP VERIFY PANEL (shown after Send OTP success) ── -->
+    <div class="otp-panel" id="otp-panel">
+        <div class="otp-ttl">VERIFY IDENTITY</div>
+        <p class="otp-info">Enter the codes sent to your registered email and phone</p>
+
+        <div class="fg">
+            <div class="fl" style="font-size:12.5px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                     stroke="#3d5a4a" stroke-width="2" stroke-linecap="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+                Email OTP
+                <span id="masked-email" style="color:#0a6e42;font-size:11px;margin-left:4px;"></span>
+            </div>
+            <div class="fi">
+                <input type="text" id="email_otp"
+                       placeholder="6-digit code"
+                       maxlength="6" inputmode="numeric">
+            </div>
+        </div>
+
+        <div class="fg">
+            <div class="fl" style="font-size:12.5px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                     stroke="#3d5a4a" stroke-width="2" stroke-linecap="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                    <line x1="12" y1="18" x2="12.01" y2="18"/>
+                </svg>
+                Phone OTP
+            </div>
+            <div class="fi">
+                <input type="text" id="phone_otp"
+                       placeholder="6-digit code"
+                       maxlength="6" inputmode="numeric">
+            </div>
+        </div>
+
+        <div class="otp-timer">
+            ⏱ OTP expires in:
+            <span class="tv" id="otp-cd">05:00</span>
+        </div>
+
+        <button class="btn-verify" onclick="verifyOTPs()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                 stroke="white" stroke-width="2.5" stroke-linecap="round">
+                <path d="M20 6 9 17l-5-5"/>
+            </svg>
+            VERIFY &amp; CONTINUE
+        </button>
+    </div>
+
+    <!-- Status & Loading -->
+    <div class="stmsg" id="stmsg"></div>
+    <div class="ldwrap" id="ldwrap">
+        <div class="sp"></div>
+        <p>Processing securely…</p>
+    </div>
+
+    <!-- Sign Up -->
+    <div class="signup">
+        Don't have an account?
+        <a href="/register/step1">SIGN UP</a>
+    </div>
+
+</div><!-- /page -->
+
+<!-- Decorative dots -->
+<div class="dots">
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+</div>
+
+<script>
+/* ─── STATE ──────────────────────────────────────────────────────────────── */
+let cdTimer   = null;
+let otpSent   = false;
+
+/* ─── TOGGLE PASSWORD ────────────────────────────────────────────────────── */
+function tglPwd() {
+    const inp = document.getElementById('password');
+    const ico = document.getElementById('eye-icon');
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        // eye-off icon
+        ico.innerHTML = `
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>`;
+    } else {
+        inp.type = 'password';
+        ico.innerHTML = `
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>`;
+    }
+}
+
+/* ─── STATUS ─────────────────────────────────────────────────────────────── */
+function showSt(msg, type) {
+    const el = document.getElementById('stmsg');
+    el.textContent = msg;
+    el.className = 'stmsg ' + type;
+    if (type) setTimeout(() => { el.className='stmsg'; el.textContent=''; }, 6000);
+}
+
+/* ─── LOADING ────────────────────────────────────────────────────────────── */
+function setLd(on) {
+    document.getElementById('ldwrap').classList.toggle('on', on);
+}
+
+/* ─── COUNTDOWN ──────────────────────────────────────────────────────────── */
+function startCd(seconds) {
+    clearInterval(cdTimer);
+    const el = document.getElementById('otp-cd');
+    let r = seconds;
+    cdTimer = setInterval(() => {
+        const m = Math.floor(r/60), s = r%60;
+        el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        el.className = r <= 60 ? 'tv w' : 'tv';
+        if (r <= 0) {
+            clearInterval(cdTimer);
+            el.textContent = 'EXPIRED';
+            el.className = 'tv x';
+        }
+        r--;
+    }, 1000);
+}
+
+/* ─── SEND OTPs ──────────────────────────────────────────────────────────── */
+/* Calls POST /login with action='send_login_otps' — matches app.py exactly */
+async function sendOTPs() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+
+    if (!username) { showSt('Please enter your User ID.', 'err'); return; }
+    if (!password) { showSt('Please enter your Password.', 'err'); return; }
+
+    const btn = document.getElementById('btn-otp');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    setLd(true);
+
+    try {
+        const res  = await fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'send_login_otps',
+                username: username,
+                password: password
+            })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            otpSent = true;
+            // Show OTP panel
+            document.getElementById('otp-panel').style.display = 'block';
+            startCd(300);
+            // Show masked email hint
+            if (data.masked_email) {
+                document.getElementById('masked-email').textContent = '(' + data.masked_email + ')';
+            }
+            showSt('OTP codes sent! Check your email and phone.', 'ok');
+            btn.textContent = 'Resend';
+            btn.disabled = false;
+        } else {
+            showSt(data.message || 'Login failed. Check credentials.', 'err');
+            btn.textContent = 'Send OTP';
+            btn.disabled = false;
+        }
+
+    } catch (err) {
+        showSt('Connection error. Please try again.', 'err');
+        btn.textContent = 'Send OTP';
+        btn.disabled = false;
+    } finally {
+        setLd(false);
+    }
+}
+
+/* ─── VERIFY OTPs ────────────────────────────────────────────────────────── */
+/* Calls POST /login with action='verify_login_otps' — matches app.py exactly */
+async function verifyOTPs() {
+    const email_otp = document.getElementById('email_otp').value.trim();
+    const phone_otp = document.getElementById('phone_otp').value.trim();
+
+    if (!email_otp) { showSt('Please enter your Email OTP.', 'err'); return; }
+    if (!phone_otp) { showSt('Please enter your Phone OTP.', 'err'); return; }
+
+    setLd(true);
+
+    try {
+        const res  = await fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'verify_login_otps',
+                email_otp: email_otp,
+                phone_otp: phone_otp
+            })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            clearInterval(cdTimer);
+            showSt('OTPs verified! Redirecting to face authentication…', 'ok');
+            setTimeout(() => {
+                window.location.href = data.redirect || '/face-auth';
+            }, 1000);
+        } else {
+            showSt(data.message || 'Incorrect OTP. Please try again.', 'err');
+        }
+
+    } catch (err) {
+        showSt('Connection error. Please try again.', 'err');
+    } finally {
+        setLd(false);
+    }
+}
+
+/* ─── MAIN LOGIN CLICK (validates then calls sendOTPs) ───────────────────── */
+function doLogin() {
+    if (!otpSent) {
+        sendOTPs();
+    } else {
+        // If OTP panel is visible and both fields filled, verify
+        const ep = document.getElementById('email_otp').value.trim();
+        const pp = document.getElementById('phone_otp').value.trim();
+        if (ep && pp) {
+            verifyOTPs();
+        } else {
+            showSt('Please fill in both OTP codes above.', 'err');
+            document.getElementById('otp-panel').style.display = 'block';
+        }
+    }
+}
+
+/* ─── DIGITS ONLY for OTP inputs ─────────────────────────────────────────── */
+['otp_f', 'email_otp', 'phone_otp'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener('input', () => {
+            el.value = el.value.replace(/\D/g, '').slice(0, 6);
+        });
+    }
+});
+
+/* ─── ENTER KEY ──────────────────────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const panel = document.getElementById('otp-panel');
+    if (panel.style.display === 'block') {
+        verifyOTPs();
+    } else {
+        sendOTPs();
+    }
+});
+</script>
+
+</body>
+</html>

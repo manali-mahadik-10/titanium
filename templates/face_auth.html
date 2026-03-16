@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Titanium — Face Authentication</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+    width:100%; height:100%;
+    font-family:'Rajdhani', sans-serif;
+    overflow:hidden;
+}
+
+/* ── BACKGROUND — matches login page exactly ─────────────────────────────── */
+body {
+    min-height:100vh;
+    background-color: #071a0f;
+    background-image: url('/static/images/login-background.png');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    position:relative;
+}
+
+/* Dark overlay — left side only, keeps right side photo visible */
+body::after {
+    content:'';
+    position:fixed;
+    top:0; left:0;
+    width:55%;
+    height:100%;
+    background: linear-gradient(
+        105deg,
+        rgba(4,14,8,0.85) 0%,
+        rgba(4,14,8,0.65) 55%,
+        transparent 100%
+    );
+    pointer-events:none;
+    z-index:0;
+}
+
+/* Green/gold swoosh bottom-left */
+.swoosh {
+    position:fixed;
+    bottom:-60px; left:-80px;
+    width:600px; height:250px;
+    background: linear-gradient(
+        130deg,
+        rgba(10,110,60,0.75) 0%,
+        rgba(20,160,80,0.45) 40%,
+        rgba(227,179,75,0.30) 65%,
+        transparent 85%
+    );
+    border-radius:0 55% 35% 0 / 0 70% 45% 0;
+    transform:rotate(-6deg);
+    pointer-events:none;
+    z-index:1;
+}
+
+/* ── PAGE LAYOUT ──────────────────────────────────────────────────────────── */
+.page {
+    position:relative;
+    z-index:2;
+    width:100vw;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    padding: 0 0 0 60px;
+    gap:0;
+}
+
+/* ── LEFT COLUMN: brand + card ────────────────────────────────────────────── */
+.left-col {
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    width:420px;
+    flex-shrink:0;
+}
+
+/* ── BRAND ────────────────────────────────────────────────────────────────── */
+.brand {
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:22px;
+}
+
+.shield-wrap {
+    width:52px; height:52px; flex-shrink:0;
+}
+.shield-wrap svg {
+    width:52px; height:52px;
+    filter: drop-shadow(0 0 10px rgba(227,179,75,0.65))
+            drop-shadow(0 0 20px rgba(20,160,80,0.35));
+}
+
+.brand-name {
+    font-family:'Orbitron', monospace;
+    font-size:26px; font-weight:900;
+    color:#fff; letter-spacing:5px; line-height:1;
+}
+.brand-sub {
+    font-size:9px; letter-spacing:3px;
+    color:rgba(255,255,255,0.45);
+    margin-top:3px; text-transform:uppercase;
+}
+
+/* ── FACE AUTH CARD ───────────────────────────────────────────────────────── */
+.card {
+    background:rgba(255,255,255,0.96);
+    backdrop-filter:blur(20px);
+    border-radius:20px;
+    padding:26px 28px 22px;
+    box-shadow:
+        0 32px 80px rgba(0,0,0,0.52),
+        0 8px 24px rgba(0,0,0,0.28);
+    position:relative;
+    border:1px solid rgba(255,255,255,0.85);
+    width:100%;
+}
+
+/* Gold → green top accent bar */
+.card::before {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0; height:4px;
+    background:linear-gradient(90deg, #e3b34b 0%, #c49a20 30%, #0f8f6b 65%, #0a6e42 100%);
+    border-radius:20px 20px 0 0;
+}
+
+/* card header */
+.card-head {
+    margin-bottom:16px;
+}
+.card-title {
+    font-family:'Orbitron', monospace;
+    font-size:14px; font-weight:700;
+    color:#0a6e42; letter-spacing:1.5px;
+    margin-bottom:6px;
+}
+.card-info {
+    font-size:13px; color:#4a6a5a;
+    line-height:1.55;
+}
+.card-info strong { color:#162018; }
+
+/* step indicators */
+.steps {
+    display:flex; gap:8px;
+    margin-bottom:18px;
+}
+.step {
+    flex:1; height:4px; border-radius:2px;
+    background:#e4ede8;
+    transition:background .4s;
+}
+.step.done  { background:#0f8f6b; }
+.step.active{ background:linear-gradient(90deg, #e3b34b, #0f8f6b); }
+
+/* ── CAMERA SECTION ───────────────────────────────────────────────────────── */
+.cam-wrap {
+    position:relative;
+    width:100%;
+    /* Force 4:3 aspect ratio */
+    aspect-ratio: 4/3;
+    border-radius:14px;
+    overflow:hidden;
+    background:#0a1a10;
+    margin-bottom:16px;
+}
+
+#webcam {
+    width:100%; height:100%;
+    object-fit:cover;
+    display:block;
+    transform:scaleX(-1); /* mirror view */
+}
+
+/* Animated scanning border */
+.cam-border {
+    position:absolute; inset:0;
+    border-radius:14px;
+    border:3px solid transparent;
+    transition:border-color .3s, box-shadow .3s;
+    pointer-events:none;
+    z-index:2;
+}
+.cam-border.neutral  { border-color:rgba(255,255,255,0.15); }
+.cam-border.active   {
+    border-color:#e3b34b;
+    box-shadow:0 0 0 3px rgba(227,179,75,0.25), inset 0 0 30px rgba(227,179,75,0.08);
+    animation:scan-pulse 1.2s ease-in-out infinite;
+}
+.cam-border.processing {
+    border-color:#0f8f6b;
+    box-shadow:0 0 0 3px rgba(15,143,107,0.30), inset 0 0 30px rgba(15,143,107,0.10);
+    animation:scan-pulse 0.6s ease-in-out infinite;
+}
+.cam-border.success  {
+    border-color:#1db87a;
+    box-shadow:0 0 0 4px rgba(29,184,122,0.35), inset 0 0 40px rgba(29,184,122,0.12);
+}
+.cam-border.failure  {
+    border-color:#e05050;
+    box-shadow:0 0 0 3px rgba(224,80,80,0.30);
+}
+
+@keyframes scan-pulse {
+    0%,100% { opacity:1; }
+    50%      { opacity:0.55; }
+}
+
+/* scanning line */
+.scan-line {
+    position:absolute; left:0; right:0;
+    height:2px;
+    background:linear-gradient(90deg, transparent, #0f8f6b, #e3b34b, #0f8f6b, transparent);
+    top:0;
+    animation:scan-move 2.5s linear infinite;
+    pointer-events:none;
+    z-index:3;
+    opacity:0;
+}
+.cam-border.active   ~ .scan-line,
+.cam-border.processing ~ .scan-line { opacity:1; }
+
+@keyframes scan-move {
+    0%   { top:0%; }
+    100% { top:100%; }
+}
+
+/* corner brackets */
+.cam-corner {
+    position:absolute; width:20px; height:20px;
+    border-color:#0f8f6b; border-style:solid;
+    z-index:4; pointer-events:none;
+}
+.cam-corner.tl { top:10px; left:10px;  border-width:2px 0 0 2px; }
+.cam-corner.tr { top:10px; right:10px; border-width:2px 2px 0 0; }
+.cam-corner.bl { bottom:10px; left:10px;  border-width:0 0 2px 2px; }
+.cam-corner.br { bottom:10px; right:10px; border-width:0 2px 2px 0; }
+
+/* face guide oval */
+.face-oval {
+    position:absolute;
+    left:50%; top:50%;
+    transform:translate(-50%,-50%);
+    width:38%; aspect-ratio:3/4;
+    border:2px dashed rgba(255,255,255,0.25);
+    border-radius:50%;
+    pointer-events:none;
+    z-index:3;
+}
+
+/* liveness instruction */
+.liveness-badge {
+    position:absolute;
+    bottom:14px; left:50%;
+    transform:translateX(-50%);
+    background:rgba(0,0,0,0.65);
+    color:#e3b34b;
+    font-family:'Rajdhani',sans-serif;
+    font-size:12px; font-weight:700;
+    letter-spacing:0.5px;
+    padding:5px 14px;
+    border-radius:20px;
+    white-space:nowrap;
+    z-index:5;
+    backdrop-filter:blur(6px);
+    border:1px solid rgba(227,179,75,0.35);
+}
+
+/* ── CONFIDENCE BAR ───────────────────────────────────────────────────────── */
+.conf-wrap {
+    display:none;
+    margin-bottom:14px;
+}
+.conf-wrap.show { display:block; }
+
+.conf-label {
+    display:flex; justify-content:space-between;
+    font-size:12px; font-weight:700;
+    color:#3d5a4a; margin-bottom:5px;
+}
+.conf-track {
+    height:8px; background:#e4ede8;
+    border-radius:4px; overflow:hidden;
+}
+.conf-fill {
+    height:100%; width:0%;
+    border-radius:4px;
+    transition:width .5s ease, background .5s;
+}
+
+/* ── AUTHENTICATE BUTTON ──────────────────────────────────────────────────── */
+.btn-auth {
+    width:100%; height:48px;
+    background:linear-gradient(100deg, #0a6640 0%, #0d8060 40%, #0f8f6b 70%, #12a87c 100%);
+    border:none; border-radius:11px;
+    color:#fff;
+    font-family:'Rajdhani',sans-serif;
+    font-size:15.5px; font-weight:700;
+    letter-spacing:2.5px; text-transform:uppercase;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    box-shadow:0 6px 22px rgba(10,110,66,0.52);
+    transition:all .25s;
+    position:relative; overflow:hidden;
+}
+.btn-auth::after {
+    content:'';
+    position:absolute; inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);
+    transform:translateX(-100%);
+    transition:transform .5s ease;
+}
+.btn-auth:hover:not(:disabled) {
+    transform:translateY(-2px);
+    box-shadow:0 10px 30px rgba(10,110,66,0.62);
+}
+.btn-auth:hover:not(:disabled)::after { transform:translateX(100%); }
+.btn-auth:active:not(:disabled) { transform:translateY(0); }
+.btn-auth:disabled { opacity:0.65; cursor:not-allowed; }
+.btn-auth svg { width:18px; height:18px; }
+
+/* ── STATUS MESSAGE ───────────────────────────────────────────────────────── */
+.stmsg {
+    margin-top:12px;
+    padding:10px 14px;
+    border-radius:9px;
+    font-size:13px; font-weight:600;
+    text-align:center;
+    display:none;
+    line-height:1.4;
+}
+.stmsg.info    { background:rgba(10,110,180,0.10); border:1px solid rgba(10,110,180,0.25); color:#1565a0; display:block; }
+.stmsg.success { background:rgba(10,110,66,0.10);  border:1px solid rgba(10,110,66,0.28);  color:#0a6e42; display:block; }
+.stmsg.error   { background:rgba(185,40,40,0.10);  border:1px solid rgba(185,40,40,0.28);  color:#b32828; display:block; }
+
+/* ── LOADING ──────────────────────────────────────────────────────────────── */
+.ldwrap {
+    display:none;
+    align-items:center; gap:10px;
+    margin-top:12px;
+    padding:10px 0;
+    justify-content:center;
+}
+.ldwrap.on { display:flex; }
+.sp {
+    width:22px; height:22px;
+    border:2.5px solid #e4ede8;
+    border-top-color:#0f8f6b;
+    border-radius:50%;
+    animation:spin .75s linear infinite;
+    flex-shrink:0;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.ldwrap p { font-size:13px; color:#4a6a5a; font-weight:500; }
+
+/* ── SECURITY BADGE ROW ───────────────────────────────────────────────────── */
+.sec-row {
+    display:flex; align-items:center;
+    justify-content:center; gap:18px;
+    margin-top:14px; padding-top:14px;
+    border-top:1px solid #e4ede8;
+}
+.sec-badge {
+    display:flex; align-items:center; gap:5px;
+    font-size:11px; color:#7a9a8a; font-weight:600;
+}
+.sec-badge svg { width:14px; height:14px; }
+.sec-dot {
+    width:4px; height:4px; border-radius:50%;
+    background:#d0ddd6;
+}
+
+/* decorative dots */
+.dots {
+    position:fixed; bottom:28px; left:62px;
+    display:flex; gap:18px; z-index:2;
+}
+.dot {
+    width:9px; height:9px; border-radius:50%;
+    animation:pdot 2.4s ease-in-out infinite;
+}
+.dot:nth-child(1) { background:#e3b34b; box-shadow:0 0 10px #e3b34b; }
+.dot:nth-child(2) { background:#1db87a; box-shadow:0 0 10px #1db87a; animation-delay:.45s; }
+.dot:nth-child(3) { background:#e3b34b; box-shadow:0 0 10px #e3b34b; animation-delay:.9s; }
+@keyframes pdot {
+    0%,100% { opacity:.3; transform:scale(1); }
+    50%      { opacity:1;  transform:scale(1.45); }
+}
+</style>
+</head>
+<body>
+
+<div class="swoosh"></div>
+
+<div class="page">
+    <div class="left-col">
+
+        <!-- Brand -->
+        <div class="brand">
+            <div class="shield-wrap">
+                <svg viewBox="0 0 60 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="30" cy="34" rx="28" ry="10" stroke="#e3b34b" stroke-width="1.5"
+                             fill="none" opacity="0.7" transform="rotate(-20 30 34)"/>
+                    <path d="M30 4 L54 14 L54 36 C54 50 30 64 30 64 C30 64 6 50 6 36 L6 14 Z"
+                          fill="url(#sg)" stroke="#e3b34b" stroke-width="2"/>
+                    <rect x="22" y="30" width="16" height="12" rx="2" fill="white" opacity="0.95"/>
+                    <path d="M25 30 L25 26 C25 22.7 35 22.7 35 26 L35 30"
+                          stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    <circle cx="30" cy="36" r="2" fill="#0a6e42"/>
+                    <defs>
+                        <linearGradient id="sg" x1="30" y1="4" x2="30" y2="64" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%"   stop-color="#1a9a55"/>
+                            <stop offset="50%"  stop-color="#0d6b3a"/>
+                            <stop offset="100%" stop-color="#084d28"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-name">TITANIUM</div>
+                <div class="brand-sub">Face Lock Authentication</div>
+            </div>
+        </div>
+
+        <!-- Face Auth Card -->
+        <div class="card">
+
+            <!-- Step indicators: Password → OTP → Face -->
+            <div class="steps">
+                <div class="step done"   title="Password ✓"></div>
+                <div class="step done"   title="OTP ✓"></div>
+                <div class="step active" title="Face Auth"></div>
+            </div>
+
+            <!-- Header -->
+            <div class="card-head">
+                <div class="card-title">FACE LOCK — STEP 3 OF 3</div>
+                <p class="card-info">
+                    Position your face in the oval.
+                    <strong>Blink naturally</strong> when the border turns gold — liveness required.
+                </p>
+            </div>
+
+            <!-- Camera -->
+            <div class="cam-wrap">
+                <video id="webcam" autoplay playsinline muted></video>
+                <div class="cam-border neutral" id="cam-border"></div>
+                <div class="scan-line"></div>
+                <div class="cam-corner tl"></div>
+                <div class="cam-corner tr"></div>
+                <div class="cam-corner bl"></div>
+                <div class="cam-corner br"></div>
+                <div class="face-oval"></div>
+                <div class="liveness-badge" id="liveness-msg">
+                    👁️ Blink to confirm liveness
+                </div>
+            </div>
+
+            <!-- Confidence bar (hidden until result) -->
+            <div class="conf-wrap" id="conf-wrap">
+                <div class="conf-label">
+                    <span>Match Confidence</span>
+                    <span id="conf-val">0%</span>
+                </div>
+                <div class="conf-track">
+                    <div class="conf-fill" id="conf-fill"></div>
+                </div>
+            </div>
+
+            <!-- Authenticate Button -->
+            <button class="btn-auth" id="auth-btn" onclick="startFaceCapture()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                AUTHENTICATE
+            </button>
+
+            <!-- Status & Loading -->
+            <div class="stmsg" id="stmsg"></div>
+            <div class="ldwrap" id="ldwrap">
+                <div class="sp"></div>
+                <p>Analysing face…</p>
+            </div>
+
+            <!-- Security badges -->
+            <div class="sec-row">
+                <div class="sec-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#0f8f6b" stroke-width="2"
+                         stroke-linecap="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    AES-256 Encrypted
+                </div>
+                <div class="sec-dot"></div>
+                <div class="sec-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#0f8f6b" stroke-width="2"
+                         stroke-linecap="round">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M6 20v-2a6 6 0 0 1 12 0v2"/>
+                    </svg>
+                    Liveness Detection
+                </div>
+                <div class="sec-dot"></div>
+                <div class="sec-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#0f8f6b" stroke-width="2"
+                         stroke-linecap="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    128-pt Biometric
+                </div>
+            </div>
+
+        </div><!-- /card -->
+
+    </div><!-- /left-col -->
+</div><!-- /page -->
+
+<div class="dots">
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+</div>
+
+<script>
+/* ── ALL ORIGINAL LOGIC PRESERVED — only UI hooks changed ────────────────── */
+let stream        = null;
+let capturedFrames = [];
+let isCapturing   = false;
+
+/* Start webcam on load */
+window.onload = async function () {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { width:640, height:480, facingMode:'user' }
+        });
+        document.getElementById('webcam').srcObject = stream;
+        setBorder('neutral');
+        setMsg('Camera ready. Click AUTHENTICATE to begin.', 'info');
+    } catch (err) {
+        setMsg('Camera access denied. Please allow camera access and reload.', 'error');
+        document.getElementById('auth-btn').disabled = true;
+    }
+};
+
+/* ── CAPTURE ─────────────────────────────────────────────────────────────── */
+async function startFaceCapture() {
+    if (!stream) { setMsg('Camera not available', 'error'); return; }
+
+    const btn = document.getElementById('auth-btn');
+    btn.disabled = true;
+    btn.querySelector('span') && (btn.querySelector('span').textContent = '');
+    btn.innerHTML = `<div class="sp" style="border-top-color:white;width:18px;height:18px;border-width:2px;"></div> Capturing…`;
+
+    isCapturing   = true;
+    capturedFrames = [];
+    setBorder('active');
+    setMsg('Capturing frames… please blink naturally.', 'info');
+    document.getElementById('liveness-msg').textContent = '👁️ Blink now to confirm liveness';
+
+    let frameCount = 0;
+    const interval = setInterval(() => {
+        if (frameCount >= 15) {
+            clearInterval(interval);
+            processFaceAuth();
+            return;
+        }
+        const f = captureFrame();
+        if (f) capturedFrames.push(f);
+        frameCount++;
+    }, 200);
+}
+
+function captureFrame() {
+    const video  = document.getElementById('webcam');
+    const canvas = document.createElement('canvas');
+    canvas.width = 640; canvas.height = 480;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    return canvas.toDataURL('image/jpeg', 0.8);
+}
+
+/* ── PROCESS ─────────────────────────────────────────────────────────────── */
+async function processFaceAuth() {
+    setLoading(true);
+    setBorder('processing');
+    document.getElementById('liveness-msg').textContent = '⚙️ Analysing…';
+
+    const mainImage = capturedFrames[Math.floor(capturedFrames.length / 2)];
+
+    try {
+        const response = await fetch('/face-auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'verify_face',
+                image:  mainImage,
+                frames: capturedFrames
+            })
+        });
+
+        const result = await response.json();
+        setLoading(false);
+
+        if (result.confidence !== undefined) showConf(result.confidence);
+
+        if (result.success) {
+            setBorder('success');
+            setMsg('✅ ' + result.message, 'success');
+            document.getElementById('liveness-msg').textContent = '✅ Verified!';
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            setTimeout(() => { window.location.href = result.redirect; }, 2000);
+
+        } else {
+            setBorder('failure');
+            setMsg('❌ ' + result.message, 'error');
+            document.getElementById('liveness-msg').textContent = '👁️ Blink to confirm liveness';
+            const btn = document.getElementById('auth-btn');
+            btn.disabled = false;
+            btn.innerHTML = `
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="white"
+                     stroke-width="2" stroke-linecap="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                TRY AGAIN`;
+        }
+
+    } catch (err) {
+        setLoading(false);
+        setBorder('neutral');
+        setMsg('Authentication error. Please try again.', 'error');
+        const btn = document.getElementById('auth-btn');
+        btn.disabled = false;
+        btn.innerHTML = `
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="white"
+                 stroke-width="2" stroke-linecap="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            AUTHENTICATE`;
+    }
+}
+
+/* ── HELPERS ─────────────────────────────────────────────────────────────── */
+function setBorder(state) {
+    document.getElementById('cam-border').className = 'cam-border ' + state;
+}
+
+function showConf(value) {
+    const wrap = document.getElementById('conf-wrap');
+    wrap.classList.add('show');
+    const fill = document.getElementById('conf-fill');
+    fill.style.width      = value + '%';
+    fill.style.background = value > 80 ? '#1db87a' : value > 60 ? '#e3b34b' : '#e05050';
+    document.getElementById('conf-val').textContent = value + '%';
+}
+
+function setMsg(msg, type) {
+    const el = document.getElementById('stmsg');
+    el.textContent = msg;
+    el.className   = 'stmsg ' + type;
+}
+
+function setLoading(on) {
+    document.getElementById('ldwrap').classList.toggle('on', on);
+    if (on) document.getElementById('stmsg').className = 'stmsg';
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanium - Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body { display: block; padding: 30px; }
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px 30px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+        .welcome-text { font-family: 'Orbitron', monospace; color: var(--accent-blue); font-size: 16px; }
+        .session-info { font-size: 13px; color: var(--text-secondary); }
+        .session-timer { color: var(--accent-green); font-family: 'Orbitron', monospace; font-weight: bold; }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 24px;
+            text-align: center;
+        }
+        .stat-number { font-family: 'Orbitron', monospace; font-size: 36px; font-weight: 900; }
+        .stat-label { font-size: 12px; color: var(--text-secondary); letter-spacing: 1px; margin-top: 6px; }
+        .action-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+        }
+        .btn-logout {
+            background: transparent;
+            border: 1px solid var(--accent-red);
+            color: var(--accent-red);
+            border-radius: 6px;
+            padding: 8px 20px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn-logout:hover { background: rgba(255,68,68,0.1); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <div>
+            <div class="welcome-text">🛡️ Welcome, {{ username }}</div>
+            <div class="session-info">Logged in at {{ login_time }}</div>
+        </div>
+        <div style="text-align:right;">
+            <div class="session-info">Session expires in:</div>
+            <div class="session-timer" id="session-timer">--:--</div>
+        </div>
+        <button class="btn-logout" onclick="window.location.href='/logout'">LOGOUT</button>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="stat-number" style="color:var(--accent-blue)">0</div>
+            <div class="stat-label">TOTAL TRANSACTIONS</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" style="color:var(--accent-green)">0</div>
+            <div class="stat-label">ALLOWED</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" style="color:var(--accent-red)">0</div>
+            <div class="stat-label">BLOCKED</div>
+        </div>
+    </div>
+
+    <div class="action-card">
+        <h2 style="font-family:'Orbitron',monospace; color:var(--accent-blue); margin-bottom:16px;">
+            SECURE PAYMENT PORTAL
+        </h2>
+        <p style="color:var(--text-secondary); margin-bottom:24px;">
+            Phase 2 features coming soon — Transaction engine, Risk scoring, and AI fraud detection.
+        </p>
+        <div style="color:var(--accent-green); font-size:18px;">
+            ✅ Phase 1 Complete — Authentication System Active
+        </div>
+    </div>
+
+    <script>
+        async function updateSessionTimer() {
+            try {
+                const res = await fetch('/api/session-status');
+                const data = await res.json();
+                if (!data.active) {
+                    document.getElementById('session-timer').textContent = 'EXPIRED';
+                    document.getElementById('session-timer').style.color = '#ff4444';
+                    setTimeout(() => { window.location.href = '/login'; }, 2000);
+                    return;
+                }
+                const s = data.time_remaining_seconds;
+                const m = Math.floor(s / 60);
+                const sec = s % 60;
+                document.getElementById('session-timer').textContent =
+                    String(m).padStart(2,'0') + 'm ' + String(sec).padStart(2,'0') + 's';
+                if (s < 120) document.getElementById('session-timer').style.color = '#ff4444';
+                else if (s < 300) document.getElementById('session-timer').style.color = '#ffaa00';
+                else document.getElementById('session-timer').style.color = '#00ff88';
+            } catch(e) {}
+        }
+
+        updateSessionTimer();
+        setInterval(updateSessionTimer, 5000);
+    </script>
+</body>
+</html>
+```
+
+---
+
+After creating all 5 files, your `templates/` folder should have:
+```
+login.html          ✅ already done
+register_step1.html ← create now
+register_step2.html ← create now
+register_step3.html ← create now
+face_auth.html      ← use 5B code from earlier
+dashboard.html      ← create now
